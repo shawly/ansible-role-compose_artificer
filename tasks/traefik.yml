@@ -1,0 +1,37 @@
+---
+# Traefik routing generated from ROLE_traefik_* vars, so consumer roles only declare intent.
+# Docker provider hosts get container labels; hosts with traefik_dynamic_config_dir get one route
+# file per project and no labels. The logic lives in filter_plugins/traefik.py.
+
+- name: traefik | Resolve Traefik services for {{ __compose_artificer_compose_project_name }}
+  ansible.builtin.set_fact:
+    __compose_artificer_traefik_file_mode: "{{ traefik_dynamic_config_dir is defined }}"
+    __compose_artificer_traefik_services: >-
+      {{
+        __declared | artificer_traefik_services(__base, __compose_artificer_compose_vars.services, __compose_artificer_compose_project_name)
+        if lookup('vars', __p + '_traefik_enabled') | bool else {}
+      }}
+  vars:
+    __p: "{{ __compose_artificer_parent_role_prefix }}"
+    # Per-service overrides for multi-service roles, keyed by compose service name
+    __declared: "{{ lookup('vars', __p + '_traefik_services', default={'app': {}}) }}"
+    __base:
+      domain: "{{ lookup('vars', __p + '_traefik_domain') }}"
+      subdomain: "{{ lookup('vars', __p + '_traefik_subdomain') }}"
+      hosts: "{{ lookup('vars', __p + '_traefik_hosts', default=[]) }}"
+      port: "{{ lookup('vars', __p + '_traefik_port') }}"
+      scheme: "{{ lookup('vars', __p + '_traefik_scheme') }}"
+      network: "{{ lookup('vars', __p + '_traefik_network') }}"
+      middlewares: "{{ lookup('vars', __p + '_traefik_middlewares') }}"
+      entrypoints: "{{ lookup('vars', __p + '_traefik_entrypoints') }}"
+      certresolver: "{{ lookup('vars', __p + '_traefik_certresolver') }}"
+      healthcheck_path: "{{ lookup('vars', __p + '_traefik_healthcheck_path', default='') }}"
+
+- name: traefik | Build Traefik compose patches and route for {{ __compose_artificer_compose_project_name }}
+  ansible.builtin.set_fact:
+    __compose_artificer_traefik_service_patches: >-
+      {{ __services | artificer_traefik_service_patches(__compose_artificer_compose_vars.services, __compose_artificer_traefik_file_mode | bool) }}
+    __compose_artificer_traefik_toplevel_patch: "{{ __services | artificer_traefik_networks }}"
+    __compose_artificer_traefik_route: "{{ __services | artificer_traefik_route if __compose_artificer_traefik_file_mode | bool else {} }}"
+  vars:
+    __services: "{{ __compose_artificer_traefik_services }}"

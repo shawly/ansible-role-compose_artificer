@@ -23,6 +23,14 @@
       register: __compose_artificer_compose_destroy
       failed_when: false
 
+    - name: destroy | Remove Traefik route file for {{ __compose_artificer_compose_project_name }}
+      become: true
+      ansible.builtin.file:
+        path: "{{ traefik_dynamic_config_dir }}/{{ __compose_artificer_compose_project_name }}.yml"
+        state: absent
+      when:
+        - __compose_artificer_traefik_file_mode | bool
+
     - name: destroy | Remove all zfs snapshots for {{ __compose_artificer_compose_project_name }}
       become: true
       ansible.builtin.import_tasks: down_zfs.yml

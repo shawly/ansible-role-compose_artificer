@@ -78,6 +78,12 @@
       _traefik_domain: "{{ traefik_domain | default('') }}"
       _traefik_subdomain: "{{ __compose_artificer_compose_project_name | replace('_', '-') }}"
       _traefik_port: "80"
+      _traefik_enabled: "{{ compose_artificer_default_traefik_enabled }}"
+      _traefik_middlewares: "{{ compose_artificer_default_traefik_middlewares }}"
+      _traefik_certresolver: "{{ compose_artificer_default_traefik_certresolver }}"
+      _traefik_entrypoints: "{{ compose_artificer_default_traefik_entrypoints }}"
+      _traefik_network: "{{ compose_artificer_default_traefik_network }}"
+      _traefik_scheme: "{{ compose_artificer_default_traefik_scheme }}"
       _maintenance: false
       _down_snapshots_keep: "{{ compose_artificer_default_down_snapshots_keep }}"
       _down_remove_orphans: "{{ compose_artificer_default_down_remove_orphans }}"
@@ -137,6 +143,9 @@
     file: docker-compose.yml
     name: __compose_artificer_compose_vars
 
+- name: set_facts | Generate Traefik routing for {{ __compose_artificer_compose_project_name }}
+  ansible.builtin.import_tasks: traefik.yml
+
 - name: set_facts | Reset __compose_artificer_compose_updates for {{ __compose_artificer_compose_project_name }}
   ansible.builtin.set_fact:
     __compose_artificer_compose_updates: []
@@ -149,7 +158,9 @@
       - path: __compose_artificer_compose_vars.services.{{ __service }}
         value: >-
           {{
-            lookup('vars', __compose_artificer_parent_role_prefix + '_default_service_template') | combine((__unraid_service | default({})), __compose_artificer_compose_vars.services[__service], recursive=true)
+            lookup('vars', __compose_artificer_parent_role_prefix + '_default_service_template')
+            | combine((__unraid_service | default({})), __compose_artificer_compose_vars.services[__service],
+                      __compose_artificer_traefik_service_patches[__service] | default({}), recursive=true)
           }}
   loop: "{{ __compose_artificer_compose_vars.services.keys() | list }}"
   loop_control:
@@ -164,7 +175,7 @@
 - name: set_facts | Merge overrides for {{ __compose_artificer_compose_project_name }}
   ansible.builtin.set_fact:
     # noqa var-naming[no-jinja]
-    "{{ __compose_artificer_parent_role_prefix + '_compose_content' }}": "{{ __compose_artificer_updated_facts.__compose_artificer_compose_vars | combine(__compose_overrides, recursive=true, list_merge='append_rp') }}"
+    "{{ __compose_artificer_parent_role_prefix + '_compose_content' }}": "{{ __compose_artificer_updated_facts.__compose_artificer_compose_vars | combine(__compose_artificer_traefik_toplevel_patch, recursive=true) | combine(__compose_overrides, recursive=true, list_merge='append_rp') }}"
   vars:
     __compose_overrides: "{{ lookup('vars', __compose_artificer_parent_role_prefix + '_compose_overrides') | default({}) }}"
 

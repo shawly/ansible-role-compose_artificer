@@ -46,3 +46,16 @@ compose_artificer_default_dir_owner: root
 compose_artificer_default_dir_group: root
 compose_artificer_default_dir_mode: "0755"
 compose_artificer_default_dir_recurse: false
+
+# default traefik settings, used when a role sets ROLE_traefik_enabled: true
+# The Docker provider gets generated container labels; a host with traefik_dynamic_config_dir set
+# gets a generated route file ROLE.yml in that directory instead, and no labels
+compose_artificer_default_traefik_enabled: false
+compose_artificer_default_traefik_middlewares:
+  - secHeaders@file
+compose_artificer_default_traefik_certresolver: cloudflare
+compose_artificer_default_traefik_entrypoints:
+  - web
+  - web-secure
+compose_artificer_default_traefik_network: traefik_net
+compose_artificer_default_traefik_scheme: http

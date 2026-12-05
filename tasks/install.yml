@@ -47,6 +47,40 @@
         backup: true
       register: __compose_artificer_compose_file
 
+    - name: install | Ensure Traefik route directory exists for {{ __compose_artificer_compose_project_name }}
+      become: true
+      ansible.builtin.file:
+        path: "{{ traefik_dynamic_config_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when:
+        - __compose_artificer_traefik_file_mode | bool
+        - __compose_artificer_traefik_route | length > 0
+
+    # Traefik watches the directory, so route changes apply without restarting anything
+    - name: install | Upload Traefik route file for {{ __compose_artificer_compose_project_name }}
+      become: true
+      ansible.builtin.copy:
+        content: "{{ __compose_artificer_traefik_route | to_nice_yaml(indent=2, sort_keys=False) }}"
+        dest: "{{ traefik_dynamic_config_dir }}/{{ __compose_artificer_compose_project_name }}.yml"
+        owner: root
+        group: root
+        mode: "0644"
+      when:
+        - __compose_artificer_traefik_file_mode | bool
+        - __compose_artificer_traefik_route | length > 0
+
+    - name: install | Remove Traefik route file of a role without routing for {{ __compose_artificer_compose_project_name }}
+      become: true
+      ansible.builtin.file:
+        path: "{{ traefik_dynamic_config_dir }}/{{ __compose_artificer_compose_project_name }}.yml"
+        state: absent
+      when:
+        - __compose_artificer_traefik_file_mode | bool
+        - __compose_artificer_traefik_route | length == 0
+
     - name: install | Install UnRAID files for {{ __compose_artificer_compose_project_name }}
       become: true
       ansible.builtin.import_tasks: install_unraid.yml
